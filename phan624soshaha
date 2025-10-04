@@ -1,0 +1,178 @@
+--// 🌀 CƯỜNG HUB - AUTO FARM BOSS GUI
+--// Made by Cuong
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+
+local ScreenGui = Instance.new("ScreenGui", game.CoreGui)
+ScreenGui.Name = "CuongHub_BossFarm"
+
+local Frame = Instance.new("Frame", ScreenGui)
+Frame.Size = UDim2.new(0, 260, 0, 220)
+Frame.Position = UDim2.new(0.75, 0, 0.4, 0)
+Frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+Frame.BorderSizePixel = 2
+Frame.Active = true
+Frame.Draggable = true
+Instance.new("UICorner", Frame).CornerRadius = UDim.new(0, 10)
+
+local Title = Instance.new("TextLabel", Frame)
+Title.Size = UDim2.new(1, 0, 0, 30)
+Title.Text = "🌀 CƯỜNG HUB - BOSS FARM"
+Title.TextColor3 = Color3.fromRGB(0, 255, 0)
+Title.BackgroundTransparency = 1
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 18
+
+-- Biến chính
+local AutoFarm = false
+local AutoAttack = false
+local Noclip = false
+local Distance = 23.2
+local Speed = 2.3
+local TargetNPC
+
+-- Giao diện input
+local function CreateInput(labelText, default)
+	local Label = Instance.new("TextLabel", Frame)
+	Label.Text = labelText
+	Label.Size = UDim2.new(0.5, 0, 0, 25)
+	Label.TextColor3 = Color3.fromRGB(255,255,255)
+	Label.BackgroundTransparency = 1
+	Label.Font = Enum.Font.SourceSans
+	Label.TextSize = 16
+
+	local Box = Instance.new("TextBox", Frame)
+	Box.Size = UDim2.new(0.4, 0, 0, 25)
+	Box.Position = UDim2.new(0.55, 0, 0, Label.Position.Y.Offset)
+	Box.Text = tostring(default)
+	Box.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+	Box.TextColor3 = Color3.fromRGB(0,255,0)
+	Box.Font = Enum.Font.SourceSansBold
+	Box.TextSize = 16
+	Instance.new("UICorner", Box).CornerRadius = UDim.new(0, 5)
+
+	return Box, Label
+end
+
+-- Khoảng cách
+local DistanceBox, DistanceLabel = CreateInput("Khoảng cách:", Distance)
+DistanceLabel.Position = UDim2.new(0.05,0,0.2,0)
+DistanceBox.Position = UDim2.new(0.55,0,0.2,0)
+
+-- Tốc độ quay
+local SpeedBox, SpeedLabel = CreateInput("Tốc độ quay:", Speed)
+SpeedLabel.Position = UDim2.new(0.05,0,0.3,0)
+SpeedBox.Position = UDim2.new(0.55,0,0.3,0)
+
+-- Nút bật tắt AutoFarm
+local AutoFarmButton = Instance.new("TextButton", Frame)
+AutoFarmButton.Size = UDim2.new(0.9, 0, 0, 30)
+AutoFarmButton.Position = UDim2.new(0.05, 0, 0.45, 0)
+AutoFarmButton.Text = "TẮT: Đánh Boss"
+AutoFarmButton.BackgroundColor3 = Color3.fromRGB(255,0,0)
+AutoFarmButton.TextColor3 = Color3.fromRGB(255,255,255)
+AutoFarmButton.Font = Enum.Font.SourceSansBold
+AutoFarmButton.TextSize = 16
+Instance.new("UICorner", AutoFarmButton).CornerRadius = UDim.new(0, 5)
+
+AutoFarmButton.MouseButton1Click:Connect(function()
+	AutoFarm = not AutoFarm
+	AutoFarmButton.Text = AutoFarm and "BẬT: Đánh Boss" or "TẮT: Đánh Boss"
+	AutoFarmButton.BackgroundColor3 = AutoFarm and Color3.fromRGB(0,255,0) or Color3.fromRGB(255,0,0)
+end)
+
+-- Auto Đánh
+local AttackButton = Instance.new("TextButton", Frame)
+AttackButton.Size = UDim2.new(0.9, 0, 0, 30)
+AttackButton.Position = UDim2.new(0.05, 0, 0.6, 0)
+AttackButton.Text = "TẮT: Auto Đánh"
+AttackButton.BackgroundColor3 = Color3.fromRGB(255,0,0)
+AttackButton.TextColor3 = Color3.fromRGB(255,255,255)
+AttackButton.Font = Enum.Font.SourceSansBold
+AttackButton.TextSize = 16
+Instance.new("UICorner", AttackButton).CornerRadius = UDim.new(0, 5)
+
+AttackButton.MouseButton1Click:Connect(function()
+	AutoAttack = not AutoAttack
+	AttackButton.Text = AutoAttack and "BẬT: Auto Đánh" or "TẮT: Auto Đánh"
+	AttackButton.BackgroundColor3 = AutoAttack and Color3.fromRGB(0,255,0) or Color3.fromRGB(255,0,0)
+end)
+
+-- Nút Noclip
+local NoclipButton = Instance.new("TextButton", Frame)
+NoclipButton.Size = UDim2.new(0.9, 0, 0, 30)
+NoclipButton.Position = UDim2.new(0.05, 0, 0.75, 0)
+NoclipButton.Text = "TẮT: Noclip"
+NoclipButton.BackgroundColor3 = Color3.fromRGB(255,0,0)
+NoclipButton.TextColor3 = Color3.fromRGB(255,255,255)
+NoclipButton.Font = Enum.Font.SourceSansBold
+NoclipButton.TextSize = 16
+Instance.new("UICorner", NoclipButton).CornerRadius = UDim.new(0, 5)
+
+NoclipButton.MouseButton1Click:Connect(function()
+	Noclip = not Noclip
+	NoclipButton.Text = Noclip and "BẬT: Noclip" or "TẮT: Noclip"
+	NoclipButton.BackgroundColor3 = Noclip and Color3.fromRGB(0,255,0) or Color3.fromRGB(255,0,0)
+end)
+
+-- Noclip xử lý
+RunService.Stepped:Connect(function()
+	if Noclip and Character and Character:FindFirstChild("HumanoidRootPart") then
+		for _, part in pairs(Character:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.CanCollide = false
+			end
+		end
+	end
+end)
+
+-- AutoFarm loop
+task.spawn(function()
+	while task.wait() do
+		if AutoFarm and Character and Character:FindFirstChild("HumanoidRootPart") then
+			for _, npc in pairs(workspace:GetChildren()) do
+				if npc:FindFirstChild("Humanoid") and npc:FindFirstChild("HumanoidRootPart") and npc.Humanoid.Health > 0 then
+					TargetNPC = npc
+					break
+				end
+			end
+
+			if TargetNPC then
+				local root = Character:FindFirstChild("HumanoidRootPart")
+				local npcRoot = TargetNPC:FindFirstChild("HumanoidRootPart")
+				if root and npcRoot then
+					local radius = tonumber(DistanceBox.Text) or 20
+					local speed = tonumber(SpeedBox.Text) or 2
+					local angle = tick() * speed
+					local x = npcRoot.Position.X + math.cos(angle) * radius
+					local z = npcRoot.Position.Z + math.sin(angle) * radius
+					local y = npcRoot.Position.Y
+
+					root.CFrame = CFrame.new(x, y, z, npcRoot.Position.X - x, 0, npcRoot.Position.Z - z)
+				end
+			end
+		end
+	end
+end)
+
+-- Auto Đánh loop
+task.spawn(function()
+	while task.wait(0.1) do
+		if AutoAttack and TargetNPC and TargetNPC:FindFirstChild("Humanoid") then
+			game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("Attack"):FireServer(TargetNPC)
+		end
+	end
+end)
+
+-- Ký tên
+local credit = Instance.new("TextLabel", Frame)
+credit.Size = UDim2.new(1, 0, 0, 20)
+credit.Position = UDim2.new(0, 0, 0.9, 0)
+credit.Text = "By TTdonghandzs1"
+credit.TextColor3 = Color3.fromRGB(0,255,0)
+credit.BackgroundTransparency = 1
+credit.Font = Enum.Font.SourceSansItalic
+credit.TextSize = 14
